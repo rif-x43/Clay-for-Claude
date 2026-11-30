@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Clay",
+  "version": "0.1.0",
+  "description": "Clay for Claude",
+  "permissions": ["cookies", "storage"],
+  "host_permissions": ["https://claude.ai/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://claude.ai/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
