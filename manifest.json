@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Clay",
   "version": "0.1.0",
-  "description": "One-click account switcher for claude.ai",
+  "description": "Clay for Claude.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -11,6 +11,7 @@
   },
   "action": {
     "default_title": "Clay",
+    "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"
