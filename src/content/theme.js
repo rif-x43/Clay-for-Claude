@@ -25,16 +25,6 @@ export function menuRight() {
   return pop ? findSurface(pop).getBoundingClientRect().right : null;
 }
 
-// Right edge of the sidebar column.
-export function sidebarRight() {
-  const b = document.querySelector('[data-testid="user-menu-button"]');
-  for (let n = b; n && n !== document.body; n = n.parentElement) {
-    const r = n.getBoundingClientRect();
-    if (r.height >= window.innerHeight * 0.6 && r.left <= 2) return r.right;
-  }
-  return 0;
-}
-
 function readNativeMenu() {
   const menu = menuPopup();
   if (!menu) return null;
@@ -56,7 +46,7 @@ function readNativeMenu() {
     font: lcs.fontFamily,
     size: lcs.fontSize,
     weight: lcs.fontWeight,
-    pad: cs.paddingTop,
+    pad: parseFloat(cs.paddingTop) > 0 ? cs.paddingTop : '6px',
     rowH: row ? Math.round(row.getBoundingClientRect().height) : 0,
   };
 }
