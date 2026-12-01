@@ -103,3 +103,14 @@
 .icon-btn { all: unset; display: none; padding: 5px; border-radius: 6px; cursor: pointer; opacity: 0.7; }
 .row:hover .icon-btn { display: inline-flex; }
 .icon-btn:hover { opacity: 1; background: color-mix(in srgb, var(--clay-fg) 12%, transparent); }
+
+/* ---------- expired accounts ---------- */
+.pick.expired .avatar { opacity: 0.4; }
+.badge.warn {
+  background: #e5484d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.sub.warn { color: #e5484d; opacity: 1; }
