@@ -1,0 +1,36 @@
+:root[data-theme='light'] {
+  --bg: #faf9f5; --surface: #ffffff; --text: #141413;
+  --muted: #73726c; --border: #e8e6dc; --accent: #c96442;
+}
+:root[data-theme='dark'] {
+  --bg: #262624; --surface: #30302e; --text: #faf9f5;
+  --muted: #a09f97; --border: #3d3d3a; --accent: #d97757;
+}
+
+html, body { margin: 0; }
+body {
+  width: 340px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.hdr {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 14px; border-bottom: 1px solid var(--border);
+}
+.logo { width: 22px; height: 22px; }
+.brand { flex: 1; font: 600 17px ui-serif, Georgia, serif; letter-spacing: -0.01em; }
+
+.icon-btn {
+  display: grid; place-items: center; width: 30px; height: 30px;
+  border: 0; border-radius: 8px; background: transparent;
+  color: var(--muted); cursor: pointer;
+}
+.icon-btn:hover { background: var(--surface); color: var(--text); }
+
+.body { padding: 14px; min-height: 260px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px; color: var(--muted);
+}
