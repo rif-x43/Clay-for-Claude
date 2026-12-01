@@ -1,6 +1,8 @@
 import esbuild from 'esbuild';
 import fs from 'fs';
 
+fs.rmSync('dist', { recursive: true, force: true }); // no stale files
+
 const common = {
   bundle: true,
   jsx: 'automatic',
@@ -23,4 +25,6 @@ await esbuild.build({
 });
 
 fs.copyFileSync('manifest.json', 'dist/manifest.json');
+fs.cpSync('public', 'dist', { recursive: true });                 // icons/ lands in dist/icons/
+fs.cpSync('brandings', 'dist/brandings', { recursive: true });    // logos, for the popup later
 console.log('Built -> dist/');
