@@ -2,32 +2,18 @@ import { useEffect, useState, useSyncExternalStore, useCallback } from 'react';
 import { ctl } from './ctl.js';
 import { send, getProfile, colorFor } from './api.js';
 
-function Avatar({ label, email, size = 28 }) {
+function Avatar({ label, email }) {
   return (
-    <span
-      className="avatar"
-      style={{ width: size, height: size, background: colorFor(email || label), fontSize: size * 0.46 }}
-    >
+    <span className="avatar" style={{ background: colorFor(email || label) }}>
       {(label || '?').trim()[0]?.toUpperCase()}
     </span>
   );
 }
 
-const Check = () => (
-  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="m4.5 10.5 3.5 3.5 7.5-8" />
-  </svg>
-);
-const Trash = () => (
-  <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 6h12M8 6V4h4v2m-5 3v6m6-6v6M5.5 6l.7 10h7.6l.7-10" />
-  </svg>
-);
-const Plus = () => (
-  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-    <path d="M10 4v12M4 10h12" />
-  </svg>
-);
+const icon = { width: '1.1em', height: '1.1em', viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' };
+const Check = () => (<svg {...icon} strokeWidth="1.8"><path d="m4.5 10.5 3.5 3.5 7.5-8" /></svg>);
+const Trash = () => (<svg {...icon} strokeWidth="1.6"><path d="M4 6h12M8 6V4h4v2m-5 3v6m6-6v6M5.5 6l.7 10h7.6l.7-10" /></svg>);
+const Plus = () => (<svg {...icon} strokeWidth="1.8"><path d="M10 4v12M4 10h12" /></svg>);
 
 export default function App() {
   const s = useSyncExternalStore(ctl.sub, ctl.get);
@@ -38,12 +24,10 @@ export default function App() {
     setData({ accounts: l?.accounts ?? [], me, loaded: true });
   }, []);
 
-  // reload data every time a flyout opens
   useEffect(() => {
     if (s.open) refresh();
   }, [s.open, s.anchor, refresh]);
 
-  // keep the trigger highlighted while its flyout is open
   useEffect(() => {
     s.anchor?.setAttribute('data-clay-open', '');
     return () => s.anchor?.removeAttribute('data-clay-open');
@@ -76,25 +60,28 @@ export default function App() {
     }
   };
 
-  const width = detail ? 300 : 220;
-  const bottom = Math.max(8, window.innerHeight - s.rect.bottom);
+  const t = s.theme;
+  const width = detail ? 340 : 240;
+  const bottom = Math.max(8, window.innerHeight - s.rect.bottom - (detail ? 4 : 0));
   const style = {
-    left: Math.min(s.edge + 8, window.innerWidth - width - 8),
+    left: Math.min(s.edge, window.innerWidth - width - 8),
     bottom,
     width,
     maxHeight: window.innerHeight - bottom - 16,
-    '--clay-bg': s.theme.bg,
-    '--clay-fg': s.theme.fg,
-    fontFamily: s.theme.font,
+    fontFamily: t.font,
+    '--clay-bg': t.bg,
+    '--clay-fg': t.fg,
+    '--clay-radius': t.radius,
+    '--clay-border': t.border,
+    '--clay-shadow': t.shadow,
+    '--clay-size': t.size,
+    '--clay-weight': t.weight,
+    '--clay-pad': t.pad,
+    '--clay-rowh': (t.rowH || 36) + 'px',
   };
 
   return (
-    <div
-      className={`flyout ${detail ? 'detail' : 'quick'}`}
-      style={style}
-      onMouseEnter={ctl.hold}
-      onMouseLeave={ctl.closeSoon}
-    >
+    <div className="flyout" style={style} onMouseEnter={ctl.hold} onMouseLeave={ctl.closeSoon}>
       {detail && <div className="title">Switch account</div>}
 
       {unsaved && (
@@ -111,7 +98,7 @@ export default function App() {
       {accounts.map((a) => (
         <div
           key={a.id}
-          className={`row ${isActive(a) ? 'active' : ''}`}
+          className="row"
           role="button"
           tabIndex={0}
           onClick={() => doSwitch(a)}
@@ -124,26 +111,20 @@ export default function App() {
           </span>
           {isActive(a) && <span className="check"><Check /></span>}
           {detail && (
-            <button
-              className="icon-btn"
-              title="Remove"
-              onClick={(e) => { e.stopPropagation(); removeAcc(a); }}
-            >
+            <button className="icon-btn" title="Remove" onClick={(e) => { e.stopPropagation(); removeAcc(a); }}>
               <Trash />
             </button>
           )}
         </div>
       ))}
 
-      {data.loaded && !accounts.length && !unsaved && (
-        <div className="empty">No saved accounts yet.</div>
-      )}
+      {data.loaded && !accounts.length && !unsaved && <div className="empty">No saved accounts yet.</div>}
 
       {detail && (
         <>
           <div className="divider" />
           <button className="row" onClick={addNew}>
-            <span className="avatar ghost" style={{ width: 28, height: 28 }}><Plus /></span>
+            <span className="avatar ghost"><Plus /></span>
             <span className="text"><span className="label">Add another account</span></span>
           </button>
         </>
