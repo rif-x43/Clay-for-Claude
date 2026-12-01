@@ -24,6 +24,12 @@ await esbuild.build({
   format: 'esm',
 });
 
+await esbuild.build({
+  ...common,
+  entryPoints: { popup: 'src/popup/index.jsx' },
+  format: 'iife',
+});
+
 fs.copyFileSync('manifest.json', 'dist/manifest.json');
 fs.cpSync('public', 'dist', { recursive: true });                 // icons/ lands in dist/icons/
 fs.cpSync('brandings', 'dist/brandings', { recursive: true });    // logos, for the popup later
