@@ -1,3 +1,5 @@
+// All account/cookie storage lives here. Nothing else touches chrome.storage.
+// Later: passphrase encryption goes inside these functions only.
 const KEY = 'clay:accounts';
 const PENDING = 'clay:pendingAdd';
 
@@ -18,6 +20,15 @@ export async function upsert(data) {
   else list.push({ id: crypto.randomUUID(), savedAt: Date.now(), ...data });
   await put(list);
   return i >= 0 ? list[i] : list[list.length - 1];
+}
+
+export async function rename(id, label) {
+  const list = await getAccounts();
+  const a = list.find((x) => x.id === id);
+  if (!a) return false;
+  a.label = label;
+  await put(list);
+  return true;
 }
 
 export async function remove(id) {
