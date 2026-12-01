@@ -23,22 +23,25 @@ function mountQuickHost(group) {
   quickHost.set(point);
 }
 
+// The footer = the block holding the profile button AND the icon buttons beside it.
+function findFooter() {
+  const user = document.querySelector('[data-testid="user-menu-button"]');
+  if (!user) return null;
+  return (user.closest('[data-sidebar-account]') ?? user.parentElement)?.parentElement ?? null;
+}
+
 // Adds the switch icon next to the sidebar's "Get apps and extensions" icon.
 export function injectSidebar() {
-  if (document.querySelector('[data-clay="sidebar"]')) return;
-  const user = document.querySelector('[data-testid="user-menu-button"]');
-  if (!user) return;
+  const footer = findFooter();
 
-  let ref = document.querySelector('a[href="/downloads"][data-cds="Button"]');
-  if (!ref) {
-    let row = user.parentElement;
-    while (row && row !== document.body && !ref) {
-      ref = [...row.querySelectorAll('button,a')].find(
-        (el) => !el.contains(user) && !user.contains(el) && el.getClientRects().length
-      );
-      if (!ref) row = row.parentElement;
-    }
+  // remove stray copies anywhere outside the footer (e.g. from a half-rendered page)
+  for (const el of document.querySelectorAll('[data-clay="sidebar"]')) {
+    if (!footer || !footer.contains(el)) el.remove();
   }
+  if (!footer || footer.querySelector('[data-clay="sidebar"]')) return;
+
+  // no fallback on purpose: if the real link isn't rendered yet, wait for the next page change
+  const ref = footer.querySelector('a[href="/downloads"][data-cds="Button"]');
   if (!ref) return;
 
   const btn = ref.cloneNode(true);
