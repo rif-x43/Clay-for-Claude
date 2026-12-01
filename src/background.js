@@ -61,7 +61,7 @@ async function saveCurrent(profile) {
     cookies,
     status: 'ok',
     lastUsed: Date.now(),
-    ...(existing ? {} : { label: profile.name }), // don't overwrite a label you renamed
+    ...(existing ? {} : { label: profile.name }), // never overwrite a label you renamed
   });
   return { ok: true };
 }
@@ -102,6 +102,12 @@ const handlers = {
     await clearCookies(); // local only, we never hit "log out", so saved sessions stay valid
     await store.setPending(true);
     return { ok: true };
+  },
+
+  async RENAME({ id, label }) {
+    const clean = typeof label === 'string' ? label.trim().slice(0, 40) : '';
+    if (!clean) return { ok: false, error: 'empty-label' };
+    return { ok: await store.rename(id, clean) };
   },
 
   async REMOVE({ id }) {
