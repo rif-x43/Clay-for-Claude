@@ -58,6 +58,10 @@ export function useAccounts(trigger) {
       refresh();
     },
     addNew: relogin,
+    async rename(a, label) {
+      if (label && label !== a.label) await send({ type: 'RENAME', id: a.id, label });
+      refresh();
+    },
     async remove(a) {
       if (confirm(`Remove "${a.label}" from Clay? (This doesn't log you out of claude.ai.)`)) {
         await send({ type: 'REMOVE', id: a.id });
