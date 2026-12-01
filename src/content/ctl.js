@@ -1,10 +1,12 @@
-import { getTheme, menuRight, sidebarRight } from './theme.js';
+import { getTheme, menuRight } from './theme.js';
 
 // Which flyout is open, and where. Hover timing lives here too.
 let state = { open: null };
 const subs = new Set();
 let timer;
 const emit = () => subs.forEach((f) => f());
+
+const GRACE_MS = 350; // time allowed to travel from the trigger to the flyout
 
 export const ctl = {
   get: () => state,
@@ -17,8 +19,7 @@ export const ctl = {
       open: kind, // 'quick' | 'detail'
       anchor,
       rect,
-      // quick: just past the sidebar edge. detail: right beside the menu, like a native submenu.
-      edge: kind === 'quick' ? Math.max(rect.right, sidebarRight()) + 6 : (menuRight() ?? rect.right) + 4,
+      edge: (menuRight() ?? rect.right) + 4, // only the detail flyout uses this
       theme: getTheme(),
     };
     emit();
@@ -28,7 +29,7 @@ export const ctl = {
 
   closeSoon() {
     clearTimeout(timer);
-    timer = setTimeout(ctl.close, 180);
+    timer = setTimeout(ctl.close, GRACE_MS);
   },
 
   close() {
