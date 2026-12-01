@@ -1,14 +1,11 @@
 import { ctl } from '../ctl.js';
 
-// Positioned, themed container shared by both flyouts.
+// Themed container shared by both flyouts.
+// quick:  positioned by CSS (above the sidebar icon).
+// detail: positioned here (beside the profile menu, never on top of it).
 export default function Flyout({ s, kind, width, children }) {
   const t = s.theme;
-  const bottom = Math.max(8, window.innerHeight - s.rect.bottom - (kind === 'detail' ? 4 : 0));
-  const style = {
-    left: Math.min(s.edge, window.innerWidth - width - 8),
-    bottom,
-    width,
-    maxHeight: window.innerHeight - bottom - 16,
+  const theme = {
     fontFamily: t.font,
     '--clay-bg': t.bg,
     '--clay-fg': t.fg,
@@ -20,8 +17,28 @@ export default function Flyout({ s, kind, width, children }) {
     '--clay-pad': t.pad,
     '--clay-rowh': (t.rowH || 36) + 'px',
   };
+
+  let place = {};
+  if (kind === 'detail') {
+    // shrink to the space that is actually free beside the menu instead of sliding over it
+    const room = window.innerWidth - s.edge - 8;
+    const w = Math.max(240, Math.min(width, room));
+    const bottom = Math.max(8, window.innerHeight - s.rect.bottom - 4);
+    place = {
+      left: Math.min(s.edge, window.innerWidth - w - 8),
+      bottom,
+      width: w,
+      maxHeight: window.innerHeight - bottom - 16,
+    };
+  }
+
   return (
-    <div className={`flyout ${kind}`} style={style} onMouseEnter={ctl.hold} onMouseLeave={ctl.closeSoon}>
+    <div
+      className={`flyout ${kind}`}
+      style={{ ...theme, ...place }}
+      onMouseEnter={ctl.hold}
+      onMouseLeave={ctl.closeSoon}
+    >
       {children}
     </div>
   );
