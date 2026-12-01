@@ -38,18 +38,31 @@
 }
 
 /* ---------- quick: avatars only ---------- */
-.flyout.quick { display: flex; flex-direction: column; gap: 4px; padding: 6px; }
+.flyout.quick {
+  --pick-size: 26px; /* change this one number to resize every avatar */
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+}
 .pick {
   all: unset;
   position: relative;
   align-self: center;
   display: grid;
   place-items: center;
-  padding: 3px;
+  padding: 2px;
   border-radius: 50%;
   cursor: pointer;
 }
-.pick .avatar { width: 34px; height: 34px; font-size: 15px; }
+.pick .avatar {
+  width: var(--pick-size);
+  height: var(--pick-size);
+  font-size: calc(var(--pick-size) * 0.46);
+}
 .pick:hover, .pick:focus-visible { background: color-mix(in srgb, var(--clay-fg) 12%, transparent); }
 .pick.active { box-shadow: 0 0 0 2px color-mix(in srgb, var(--clay-fg) 70%, transparent); }
 .badge {
