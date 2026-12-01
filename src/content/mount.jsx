@@ -2,6 +2,25 @@ import { createRoot } from 'react-dom/client';
 import App from './ui/App.jsx';
 import css from './ui/styles.css';
 
+// claude.ai's menu closes on any press it considers "outside" of it, and it listens in the
+// capture phase on document, so it would see presses on our flyout first. We intercept those
+// presses earlier (window capture) so the menu never hears about them. `click` is untouched,
+// which is what our rows use.
+const OUR_HOSTS = new Set(['clay-host', 'clay-quick-host']);
+const fromOurUI = (e) => e.composedPath().some((n) => OUR_HOSTS.has(n.id));
+
+for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+  window.addEventListener(
+    type,
+    (e) => {
+      if (!fromOurUI(e)) return;
+      e.stopPropagation();
+      if (type === 'mousedown') e.preventDefault(); // don't pull focus out of the menu
+    },
+    true
+  );
+}
+
 // Our UI lives in a Shadow DOM so claude.ai's CSS and ours can't affect each other.
 export function mount() {
   const host = document.createElement('div');
@@ -14,10 +33,6 @@ export function mount() {
   const mountPoint = document.createElement('div');
   root.append(style, mountPoint);
 
-  // claude.ai's menu closes on outside clicks; stop those events at our host
-  for (const t of ['pointerdown', 'mousedown']) {
-    host.addEventListener(t, (e) => e.stopPropagation());
-  }
   createRoot(mountPoint).render(<App />);
 
   // styles for the elements we inject into the page itself
