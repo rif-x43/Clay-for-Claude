@@ -1,5 +1,6 @@
 import * as store from './storage.js';
 
+const ORIGIN = 'https://claude.ai';
 const AUTH_COOKIE = 'sessionKey';
 
 const cookieUrl = (c) => `https://${c.domain.replace(/^\./, '')}${c.path}`;
@@ -9,9 +10,7 @@ const hasSession = (cs) => cs.some((c) => c.name === AUTH_COOKIE);
 async function clearCookies() {
   const cs = await readCookies();
   await Promise.all(
-    cs.map((c) =>
-      chrome.cookies.remove({ url: cookieUrl(c), name: c.name, storeId: c.storeId })
-    )
+    cs.map((c) => chrome.cookies.remove({ url: cookieUrl(c), name: c.name, storeId: c.storeId }))
   );
 }
 
@@ -38,6 +37,20 @@ async function writeCookies(cookies) {
   }
 }
 
+// Asks claude.ai whether the cookies currently in the jar are a live session.
+// Only a clear 401/403 counts as "expired"; anything unclear lets the switch go ahead.
+async function checkSession() {
+  try {
+    const r = await fetch(`${ORIGIN}/api/account`, { credentials: 'include' });
+    console.log('Clay: session check ->', r.status);
+    if (r.status === 401 || r.status === 403) return 'expired';
+    return 'ok';
+  } catch (e) {
+    console.warn('Clay: session check failed', e);
+    return 'unknown';
+  }
+}
+
 async function saveCurrent(profile) {
   const cookies = await readCookies();
   if (!profile?.email || !hasSession(cookies)) return { ok: false, error: 'not-logged-in' };
@@ -46,6 +59,7 @@ async function saveCurrent(profile) {
     email: profile.email,
     name: profile.name,
     cookies,
+    status: 'ok',
     lastUsed: Date.now(),
     ...(existing ? {} : { label: profile.name }), // don't overwrite a label you renamed
   });
@@ -64,10 +78,22 @@ const handlers = {
   async SWITCH({ id, current }) {
     const target = await store.getAccount(id);
     if (!target) return { ok: false, error: 'missing-account' };
+
     if (current) await saveCurrent(current); // refresh the live session before leaving it
+    const backup = await readCookies();
+
     await clearCookies();
     await writeCookies(target.cookies);
-    await store.upsert({ email: target.email, lastUsed: Date.now() });
+
+    if ((await checkSession()) === 'expired') {
+      // roll back: put the user's current session back and flag the dead account
+      await clearCookies();
+      await writeCookies(backup);
+      await store.upsert({ email: target.email, status: 'expired' });
+      return { ok: false, error: 'expired' };
+    }
+
+    await store.upsert({ email: target.email, status: 'ok', lastUsed: Date.now() });
     return { ok: true };
   },
 
