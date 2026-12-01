@@ -51,6 +51,21 @@ async function checkSession() {
   }
 }
 
+// Who does the cookie jar currently log in as? Never logs any values.
+async function fetchProfile() {
+  try {
+    const r = await fetch(`${ORIGIN}/api/account`, { credentials: 'include' });
+    if (r.status === 401 || r.status === 403) return { status: 'expired' };
+    if (!r.ok) return { status: 'unknown' };
+    const j = await r.json();
+    const email = j.email_address || j.email;
+    if (!email) return { status: 'unknown' };
+    return { status: 'ok', profile: { email, name: j.full_name || j.display_name || email.split('@')[0] } };
+  } catch {
+    return { status: 'unknown' };
+  }
+}
+
 async function saveCurrent(profile) {
   const cookies = await readCookies();
   if (!profile?.email || !hasSession(cookies)) return { ok: false, error: 'not-logged-in' };
@@ -67,6 +82,10 @@ async function saveCurrent(profile) {
 }
 
 const handlers = {
+  async ME() {
+    return { me: (await fetchProfile()).profile ?? null };
+  },
+  
   async LIST() {
     const list = await store.getAccounts();
     // cookies never leave the background worker
@@ -102,6 +121,43 @@ const handlers = {
     await clearCookies(); // local only, we never hit "log out", so saved sessions stay valid
     await store.setPending(true);
     return { ok: true };
+  },
+
+  async ADD_KEY({ key, label }) {
+    const value = typeof key === 'string' ? key.trim() : '';
+    if (!value) return { ok: false, error: 'empty-key' };
+
+    const cookie = {
+      name: AUTH_COOKIE, value, domain: 'claude.ai', hostOnly: true, path: '/',
+      secure: true, httpOnly: true, session: false, sameSite: 'lax',
+      expirationDate: Date.now() / 1000 + 30 * 24 * 3600,
+    };
+
+    const backup = await readCookies();
+    let result;
+    try {
+      await clearCookies();
+      await writeCookies([cookie]);
+      result = await fetchProfile();
+    } finally {
+      await clearCookies();
+      await writeCookies(backup); // always put the user's real session back
+    }
+
+    if (result.status === 'expired') return { ok: false, error: 'invalid' };
+    if (!result.profile) return { ok: false, error: result.status === 'unknown' ? 'unreachable' : 'no-profile' };
+
+    const p = result.profile;
+    const clean = typeof label === 'string' ? label.trim().slice(0, 40) : '';
+    const existing = (await store.getAccounts()).find((a) => a.email === p.email);
+    await store.upsert({
+      email: p.email,
+      name: p.name,
+      cookies: [cookie],
+      status: 'ok',
+      ...(clean ? { label: clean } : existing ? {} : { label: p.name }),
+    });
+    return { ok: true, email: p.email };
   },
 
   async RENAME({ id, label }) {
