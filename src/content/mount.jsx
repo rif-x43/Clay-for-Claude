@@ -7,7 +7,8 @@ import css from './ui/styles.css';
 // presses earlier (window capture) so the menu never hears about them. `click` is untouched,
 // which is what our rows use.
 const OUR_HOSTS = new Set(['clay-host', 'clay-quick-host']);
-const fromOurUI = (e) => e.composedPath().some((n) => OUR_HOSTS.has(n.id));
+const path = (e) => e.composedPath();
+const fromOurUI = (e) => path(e).some((n) => OUR_HOSTS.has(n.id));
 
 for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
   window.addEventListener(
@@ -15,7 +16,8 @@ for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
     (e) => {
       if (!fromOurUI(e)) return;
       e.stopPropagation();
-      if (type === 'mousedown') e.preventDefault(); // don't pull focus out of the menu
+      // keep focus inside the menu, except when the press is on a text input (it needs focus)
+      if (type === 'mousedown' && !(path(e)[0] instanceof HTMLInputElement)) e.preventDefault();
     },
     true
   );
