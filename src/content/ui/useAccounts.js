@@ -9,7 +9,15 @@ export function useAccounts(trigger) {
 
   const refresh = useCallback(async () => {
     const [l, me] = await Promise.all([send({ type: 'LIST' }), getProfile()]);
-    setData({ accounts: l?.accounts ?? [], me, loaded: true });
+    let accounts = l?.accounts ?? [];
+
+    // We are logged in as an account Clay had flagged expired, so its session works again.
+    const mine = me && accounts.find((a) => a.email === me.email);
+    if (mine?.status === 'expired') {
+      await send({ type: 'SAVE_CURRENT', profile: me });
+      accounts = (await send({ type: 'LIST' }))?.accounts ?? accounts;
+    }
+    setData({ accounts, me, loaded: true });
   }, []);
 
   useEffect(() => {
@@ -18,27 +26,38 @@ export function useAccounts(trigger) {
 
   const { accounts, me } = data;
   const isActive = (a) => !!me && a.email === me.email;
+  const isExpired = (a) => a.status === 'expired' && !isActive(a);
   const unsaved = me && !accounts.some(isActive) ? me : null;
+
+  async function switchTo(a) {
+    const r = await send({ type: 'SWITCH', id: a.id, current: me });
+    if (r?.ok) location.assign('/new');
+    else if (r?.error === 'expired') refresh(); // row now shows the expired state
+    else alert("Couldn't switch account. Please try again.");
+  }
+
+  // sign out locally (saved sessions stay valid) and open the login page
+  async function relogin() {
+    await send({ type: 'ADD_NEW', current: me });
+    location.assign('/');
+  }
 
   return {
     accounts,
     loaded: data.loaded,
     isActive,
+    isExpired,
     unsaved,
 
-    async switchTo(a) {
+    pick(a) {
       if (isActive(a)) return ctl.close();
-      const r = await send({ type: 'SWITCH', id: a.id, current: me });
-      if (r?.ok) location.assign('/new');
+      return isExpired(a) ? relogin() : switchTo(a);
     },
     async saveCurrent() {
       await send({ type: 'SAVE_CURRENT', profile: me });
       refresh();
     },
-    async addNew() {
-      await send({ type: 'ADD_NEW', current: me });
-      location.assign('/');
-    },
+    addNew: relogin,
     async remove(a) {
       if (confirm(`Remove "${a.label}" from Clay? (This doesn't log you out of claude.ai.)`)) {
         await send({ type: 'REMOVE', id: a.id });
