@@ -114,3 +114,16 @@
   line-height: 1;
 }
 .sub.warn { color: #e5484d; opacity: 1; }
+
+/* ---------- rename ---------- */
+.rename {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  background: color-mix(in srgb, var(--clay-fg) 10%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--clay-fg) 40%, transparent);
+}
