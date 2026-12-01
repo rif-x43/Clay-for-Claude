@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import Avatar from './Avatar.jsx';
-import { Check, Trash, Plus } from './icons.jsx';
+import RenameInput from './RenameInput.jsx';
+import { Check, Trash, Plus, Pencil } from './icons.jsx';
 
 export default function Detail({ list }) {
-  const { accounts, unsaved, isActive, isExpired, pick, saveCurrent, addNew, remove } = list;
+  const { accounts, unsaved, isActive, isExpired, pick, saveCurrent, addNew, rename, remove } = list;
+  const [editing, setEditing] = useState(null); // id of the account being renamed
+
   return (
     <>
       <div className="title">Switch account</div>
@@ -20,18 +24,27 @@ export default function Detail({ list }) {
 
       {accounts.map((a) => {
         const expired = isExpired(a);
+        const isEditing = editing === a.id;
         return (
           <div
             key={a.id}
             className="row"
             role="button"
             tabIndex={0}
-            onClick={() => pick(a)}
-            onKeyDown={(e) => e.key === 'Enter' && pick(a)}
+            onClick={() => !editing && pick(a)} // no accidental switching while renaming
+            onKeyDown={(e) => e.key === 'Enter' && !editing && pick(a)}
           >
             <Avatar label={a.label} email={a.email} />
             <span className="text">
-              <span className="label">{a.label}</span>
+              {isEditing ? (
+                <RenameInput
+                  initial={a.label}
+                  onSave={(label) => { setEditing(null); rename(a, label); }}
+                  onCancel={() => setEditing(null)}
+                />
+              ) : (
+                <span className="label">{a.label}</span>
+              )}
               {expired ? (
                 <span className="sub warn">Session expired. Click to log in again</span>
               ) : (
@@ -39,9 +52,16 @@ export default function Detail({ list }) {
               )}
             </span>
             {isActive(a) && <span className="check"><Check /></span>}
-            <button className="icon-btn" title="Remove" onClick={(e) => { e.stopPropagation(); remove(a); }}>
-              <Trash />
-            </button>
+            {!isEditing && (
+              <>
+                <button className="icon-btn" title="Rename" onClick={(e) => { e.stopPropagation(); setEditing(a.id); }}>
+                  <Pencil />
+                </button>
+                <button className="icon-btn" title="Remove" onClick={(e) => { e.stopPropagation(); remove(a); }}>
+                  <Trash />
+                </button>
+              </>
+            )}
           </div>
         );
       })}
