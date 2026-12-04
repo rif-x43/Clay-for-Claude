@@ -1,2 +1,2 @@
-# Clay-for-Claude
+# Clay
 Clay for Claude.
